@@ -1,241 +1,339 @@
 # Bank Management System
+
 ![Made with C++](https://img.shields.io/badge/Made%20with-C%2B%2B-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)
+![Testing: Catch2](https://img.shields.io/badge/Testing-Catch2-25c2a0?style=for-the-badge)
+![Design: OOP](https://img.shields.io/badge/Design-OOP-2E8B57?style=for-the-badge)
 ![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
-![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=for-the-badge)
 
-A lightweight and scalable **C++ console application** featuring core banking functionalities with structured data storage in **JSON** and **CSV**.
+A lightweight C++ console banking application with account creation, authentication, account updates, transactions, and robust persistence.
 
+## Table of Contents
 
-## 📌 **Features**  
-✅ **Create Accounts** (Savings & Current)  
-✅ **View Account Details**  
-✅ **Modify Account (Name & Type)**  
-✅ **Deposit & Withdraw Money**  
-✅ **Delete Account**  
-✅ **Save & Load Data in JSON**  
-✅ **Export Data to CSV**  
+1. [Features](#features)
+2. [Installation and Setup](#installation-and-setup)
+3. [Usage Guide](#usage-guide)
+4. [Architecture and Persistence Model](#architecture-and-persistence-model)
+5. [Code Explanation](#code-explanation)
+6. [Data Storage Formats](#data-storage-formats)
+7. [File and Directory Structure](#file-and-directory-structure)
+8. [Test Suite](#test-suite)
+9. [Error Handling](#error-handling)
+10. [Optional CSV to JSON Utility](#optional-csv-to-json-utility)
+11. [Contribution Guidelines](#contribution-guidelines)
 
+## Features
 
-## 📜 **Table of Contents**  
-1. [Installation & Setup](#installation--setup)  
-2. [Usage Guide](#usage-guide)  
-3. [File & Directory Structure](#file--directory-structure)  
-4. [Code Explanation](#code-explanation)  
-5. [Data Storage Formats](#data-storage-formats)  
-6. [Error Handling](#error-handling)  
-7. [Contribution Guidelines](#contribution-guidelines)  
-8. [License](#license)  
-9. [Credits & Authors](#credits--authors)  
+- Create accounts (Savings and Current)
+- Login with account number and password (SHA-256 hash verification)
+- View account details
+- Modify account name, account type, or both (account type change cooldown: once per 24 hours)
+- Deposit and withdraw money
+- CSV-first persistence on startup
+- Rolling 24-hour transaction volume limit (`<= 100000`) for Savings accounts only
+- Per-user transaction history files with serial number, epoch timestamp, and amount (Savings accounts only)
+- Signal handling for graceful exit message on SIGINT/SIGTERM
+- Integration and regression test coverage
 
+## Installation and Setup
 
-## ⚙️ **Installation & Setup**  
+### Prerequisites
 
-### **🔹 Prerequisites**  
-- **C++ Compiler** (GCC, Clang, MSVC, etc.)  
-- **C++17 or later**  
-- **JSON Library** ([nlohmann/json](https://github.com/nlohmann/json))  
+- C++ compiler (GCC, Clang, MSVC, etc.)
+- C++17 or later
 
-### **🔹 Steps to Run**  
-1️⃣ **Clone the Repository:**  
+### Build and Run
+
+1. Clone the repository:
+
 ```sh
-git clone https://github.com/Mozeel-V/bank-management-system.git
+git clone https://github.com/ang-1107/bank-management-system.git
 cd bank-management-system
 ```
 
-2️⃣ **Compile the Code:**  
-```sh
-g++ -o bank main.cpp src/user.cpp -std=c++17 -Iinclude
-```
-OR 
+2. Build:
 
 ```sh
 make
 ```
 
-3️⃣ **Run the Program:**  
-```sh
-./bank
-```
-OR
+3. Run:
 
 ```sh
 make run
 ```
 
-4️⃣ **To Test the Program (optional):**
+4. Run tests:
+
 ```sh
 make test
 ```
 
-5️⃣ **Clear the Database and Executables after use:** 
+5. Clean build artifacts:
+
 ```sh
 make clean
 ```
 
-## 📖 **Usage Guide**  
+## Usage Guide
 
-### **1️⃣ Create an Account**  
-- The system prompts for **Name** and **Account Type** (Savings/Current).  
-- Generates a **unique account number** based on the date and a counter.  
+### 1. Create Account
 
-### **2️⃣ View Account Details**  
-```markdown
-1. Enter your account number.
-2. See Number, Name, Balance, and Type.
-```
+- Enter name, account type, and password (with confirmation).
+- A date-based account number is generated.
+- Password is stored as SHA-256 hash in persisted files.
+- State is persisted to CSV.
 
-### **3️⃣ Deposit Money**  
-```markdown
+### 2. Login
+
 1. Enter account number.
-2. Enter deposit amount.
-3. Balance updates automatically.
-```
+2. Enter password.
+3. On successful verification, enter the authenticated account menu.
 
-### **4️⃣ Withdraw Money**  
-```markdown
-1. Enter account number.
-2. Enter withdrawal amount.
-3. If sufficient balance → Success.
-4. If not → Error message.
-```
+### 3. Authenticated Account Menu
 
-### **5️⃣ Modify Account**  
-```markdown
-1. Enter account number.
-2. Change Name & Account Type.
-3. Data is saved instantly.
-```
+1. View Account
+2. Modify Account
+3. Deposit Money
+4. Withdraw Money
+5. Logout
 
-### **6️⃣ Delete Account**  
-```markdown
-1. Enter account number.
-2. Confirm deletion.
-3. Account is removed from JSON file.
-```
+When you choose `View Account` for a Savings account, the app displays:
+- current rolling 24-hour transaction volume
+- remaining allowable volume in the same 24-hour window
 
-### **7️⃣ Export Accounts to CSV**  
-```markdown
-1. Select CSV export option.
-2. Data saved in `data/accounts.csv`.
-```
+Because this is a sliding window, these values are recalculated from current time each time you run `View Account` and can change between consecutive checks.
 
+For Current accounts, 24-hour volume is not enforced, not tracked, and not shown.
 
-## 📁 **File & Directory Structure**  
-```markdown
-Bank Management System/
-│
-├── .gitignore                 # Specifies files and directories that should be ignored by Git
-├── LICENSE                    # Open-source MIT license for the project
-├── README.md                  # Project description, installation, usage, and details
-├── Makefile                   # Instructions for building, cleaning and testing the project
-├── build/                     # Directory for future build artifacts
-│
-├── data/                       # Directory containing data files (accounts.json, accounts.csv)
-│   ├── accounts.json
-│   └── accounts.csv
-│
-├── include/                    # Header files
-│   ├── json.hpp                # JSON library (external)
-│   └── user.h                  # User class definition
-│
-├── src/                        # Source files
-│   └── user.cpp                # User class implementation
-│ 
-├── tests/
-│   ├── catch.hpp               # Catch2 single header file
-│   └── user_test.cpp           # Comprehensive Unit Testing
-│
-└── main.cpp                    # Main program entry point
-```
+### 4. Modify Account
 
+1. Choose what to update: name, type, or both.
+2. Account type can be changed at most once in 24 hours (cooldown applies in both directions).
+3. Submit updated value(s).
+4. Changes are persisted immediately.
 
-## 🛠️ **Code Explanation**
+### 5. Deposit and Withdraw
 
-### **🔹 `User` Class (user.h & user.cpp)**
-- **Private Members**
-  - `account_number`, `user_name`, `account_balance`, `account_type`
-- **Public Methods**
-  - `createAccount()` → Takes user input & generates account.
-  - `displayAccount()` → Prints details of the account.
-  - `deposit(double amount)` → Adds money to the account.
-  - `withdraw(double amount)` → Deducts money from the account.
-  - `modifyAccount()` → Changes name & type of the account.
-  - `deleteAccount()` → Removes account data from the storage.
-  - `toJson()` → Converts the user object to a JSON format.
-  - `saveToJson()` → Saves all accounts to `data/accounts.json`.
-  - `loadFromJson()` → Reads account data from JSON and updates the `users` list.
-  - `exportToCSV()` → Exports all account data to `data/accounts.csv`.
+1. Enter amount in authenticated session.
+2. On valid transactions, changes are persisted to disk.
 
-### **🔹 `getCurrentDate()` Function**
-- Returns the current date in `YYYYMMDD` format, which is used to generate unique account numbers by combining it with a static counter.
+### 6. Logout and Exit
 
-### **🔹 Static Counter**
-- A **static counter** is used to generate unique account numbers. This ensures that each account number is distinct and incremented automatically with every new account creation.
+1. Logout returns to the top-level Create/Login/Exit menu.
+2. Exit and SIGINT/SIGTERM print the same goodbye message.
 
+## Architecture and Persistence Model
 
-## 📂 **Data Storage Formats**
+- Single source of runtime state:
+  - `src/main.cpp` owns one `vector<User>` for consistent state management.
+- DAO-backed persistence:
+  - `UserDAO` loads accounts from `data/accounts.csv`.
+  - `UserDAO` persists canonical account records to `data/accounts.csv`.
+  - `UserDAO` persists Savings transaction history files in `data/transactions/`.
+  - `UserRecord` is the data-transfer boundary between CSV storage and the `User` domain model.
+- Directory handling:
+  - The `data` directory is created automatically if it does not exist.
+- Sliding-window enforcement:
+  - Savings transactions compute rolling 24-hour volume using epoch timestamps.
+  - If `current_volume + abs(requested_amount) > 100000`, the Savings transaction is rejected.
+  - Current transactions bypass this check and do not maintain rolling-volume history.
+  - Changing account type resets rolling-volume state.
+- Account type change cooldown:
+  - A user can change account type only once every 24 hours.
+  - Last type-change time is stored per user in account persistence data.
 
-### **🔹 JSON File Format (`data/accounts.json`)**
-```json
-[
-    {
-        "account_number": "0000202502261",
-        "user_name": "John Doe",
-        "account_balance": 1000.50,
-        "account_type": "Savings"
-    }
-]
-```
+## Code Explanation
 
-### **🔹 CSV File Format (`data/accounts.csv`)**
+### Account Behavior Pattern (Inheritance & Polymorphism)
+
+The application uses a behavior-based design to separate account-type-specific logic from the core `User` class. This follows the Strategy and Polymorphism patterns.
+
+**AccountBehavior Hierarchy:**
+- `AccountBehavior`: abstract base class defining the interface for account-specific rules.
+  - `SavingsBehavior`: enforces rolling 24-hour transaction volume limits and maintains transaction history.
+  - `CurrentBehavior`: no volume enforcement; transactions are processed without restriction.
+
+Each `User` instance holds a `unique_ptr<AccountBehavior>` that is selected at construction time based on account type. When a user performs a deposit or withdrawal, the operation is delegated to the behavior object, which encapsulates type-specific rules. If the account type changes, the behavior is swapped to match the selected type.
+
+**Benefits:**
+- Single Responsibility: account-type rules are isolated in behavior classes.
+- Open/Closed Principle: adding another account type requires a behavior class without modifying `User`.
+- Liskov Substitution: `SavingsBehavior` and `CurrentBehavior` are interchangeable implementations of the same contract.
+
+### `User` Class
+
+Core data members:
+
+- account_number
+- user_name
+- password_hash
+- account_balance
+- account_type
+
+Main behaviors:
+
+- `createAccount()`: reads name, type, password, and initializes an account.
+- `displayAccount()`: prints account details.
+- `modifyAccount()`: updates name, type, or both based on user choice.
+- `deposit(double amount)`: credits money to account balance.
+- `withdraw(double amount)`: debits money if sufficient balance exists.
+- `setPassword(const std::string&)`: hashes and stores password with SHA-256.
+- `verifyPassword(const std::string&)`: verifies password by hash comparison.
+- `isPasswordPolicyValid(const std::string&)`: validates printable ASCII password policy.
+- `getCurrent24hVolume()`: returns current rolling 24-hour transaction volume for Savings accounts.
+- `getRemaining24hVolume()`: returns remaining allowable volume in the window for Savings accounts.
+- `fromRecord(const UserRecord&)`: hydrates a domain object from DAO data.
+- `toRecord()`: exports domain state for DAO persistence.
+
+### User DAO
+
+`UserDAO` owns persistence concerns and keeps file handling outside the domain model.
+
+Main responsibilities:
+
+- `loadAll()`: loads account records and returns hydrated `User` objects.
+- `persistAll(const std::vector<User>&)`: writes account records and Savings transaction files.
+- `migrateTransactionFileForUserNameChange(...)`: preserves username-based transaction file continuity when a user changes name.
+- CSV parsing and serialization
+- Transaction file path generation
+- Storage directory creation
+- Legacy CSV row compatibility
+
+### Utility Module (`util`)
+
+Provides reusable, domain-independent helper functions to reduce coupling and improve testability:
+
+- **`sha256(const std::string&)`**: Computes SHA-256 hash for password storage and verification.
+- **`splitCsvLine(const std::string&)`**: Parses CSV lines, correctly handling quoted fields with embedded commas and quotes.
+- **`escapeCsvField(const std::string&)`**: Escapes CSV field values (wraps in quotes if needed, escapes internal quotes).
+- **`formatCooldownTime(int64_t)`**: Converts epoch timestamps to human-readable duration format (e.g., "23h 45m 30s").
+
+These utilities are independent of domain logic and can be extended, replaced, or reused in other modules without coupling to the `User` or account behavior logic.
+
+### Main Program Flow
+
+- `main()` in `src/main.cpp` loads user state through `UserDAO`.
+- Top-level menu exposes `Create Account`, `Login`, and `Exit`.
+- Successful authentication enters account session menu (`View`, `Modify`, `Deposit`, `Withdraw`, `Logout`).
+- Any mutation (`create`, `modify`, `deposit`, `withdraw`) calls `UserDAO::persistAll(users)`.
+- `SIGINT` and `SIGTERM` print the same exit message as regular `Exit`.
+
+## Data Storage Formats
+
+The application stores records in CSV files.
+
+### CSV Format: data/accounts.csv
+
 ```csv
-Account Number,Name,Balance,Type
-0000202502261,John Doe,1000.50,Savings
+Account Number,Name,Balance,Type,PasswordHash
+0000202604181,John Doe,1000.50,Savings,8f7d6f6a6a8f1a7c9b8c4f4b4c7e8a5d23f7f7d5c9a0b8f6a2d1b4e6c8f3a2b1
+0000202604182,Jane Smith,250.00,Current,41c4d5ea2f70bbf6296e92fcb8f9f7c4ed5f91c4ae9d8b6a9e4f6c2b8d7a0f13
 ```
 
+### Per-user Transaction History Format: data/transactions/<user_name>_transactions.csv
 
-## ❌ **Error Handling**
-✔ **Invalid Inputs** → If incorrect data is entered, prompts reappear for correction.  
-✔ **Insufficient Balance** → Withdrawals are blocked if the account has insufficient funds.  
-✔ **File Errors** → If JSON/CSV files fail to open, errors are displayed.
+This file is maintained for Savings accounts only.
 
+```csv
+SerialNumber,EpochSeconds,Amount
+1,1713456000,1200.00
+2,1713459600,-300.00
+```
 
-## 🔧 **Industry Readiness & Best Practices**
-- **Memory Efficiency**  
-  ✅ Uses a global `vector<User>` to store all users, avoiding redundant data loading.  
-  ✅ A **static counter** for unique account number generation ensures efficient handling without conflicts.
+`Amount` is signed (`+` deposit, `-` withdrawal). Rolling volume uses `abs(Amount)` over the latest 24 hours.
 
-- **Modern C++ Practices**  
-  ✅ Structured serialization of objects using **nlohmann/json**.  
-  ✅ **RAII principles**: Destructor ensures proper memory management.  
-  ✅ No raw pointers—uses **smart memory management**.
+## File and Directory Structure
 
-- **Scalability & Maintainability**  
-  ✅ **Enum-based account types**: Future-proof design with extendable account types.  
-  ✅ **Global `unordered_map<Type, std::string>`** allows for efficient lookup of account types.  
-  ✅ The code avoids dependency on compiler-specific features, ensuring broader compatibility.
+```text
+bank-management-system/
+├── .gitignore
+├── README.md
+├── Makefile
+├── data/
+│   ├── accounts.csv
+│   └── transactions/
+│       └── <user_name>_transactions.csv
+├── include/
+│   ├── account_behavior.h
+│   ├── user.h
+│   ├── user_dao.h
+│   └── util.h
+├── src/
+│   ├── account_behavior.cpp
+│   ├── main.cpp
+│   ├── user.cpp
+│   ├── user_dao.cpp
+│   └── util.cpp
+├── tests/
+│   ├── catch.hpp
+│   ├── test_helpers.h
+│   ├── user_auth_test.cpp
+│   ├── user_basic_test.cpp
+│   ├── user_copy_move_test.cpp
+│   ├── user_modify_test.cpp
+│   ├── user_persistence_test.cpp
+│   ├── user_test_main.cpp
+│   └── user_volume_test.cpp
+└── LICENSE
+```
 
-- **Performance Not Sacrificed**  
-  ✅ Efficient handling of large datasets using **JSON** for storage.  
-  ✅ Optimized file I/O with stream-based handling of file operations.
+## Test Suite
 
+The project includes unit, integration, and regression tests using Catch2.
 
-## 👥 **Contribution Guidelines**
-✅ Fork the repository.  
-✅ Make changes in a separate branch.  
-✅ Submit a pull request (PR) with a proper description of your changes.
+Verified run: 35 test cases and 152 assertions.
 
+### Coverage Highlights
 
+- Unit tests:
+  - Deposit behavior
+  - Withdraw success and failure behavior
+  - Account type set/get behavior
+  - Password policy and hash determinism
+  - Modify account behavior (name-only, type-only, both)
+  - 24-hour volume boundary behavior
+  - Current-account bypass of 24-hour volume checks
+  - Account-type switch reset behavior for rolling volume
+- Integration tests:
+  - Storage initialization creates data directory and files
+  - CSV startup loading and parsing
+  - CSV parsing with quoted fields
+  - Per-user Savings transactions file format and serial numbering
+  - Current-account transaction file absence
+- Regression tests:
+  - Persisted updates remain consistent across CSV reload
+  - Password hash persistence and verification across reload
+  - Legacy CSV compatibility and stress scenarios
+  - Reloaded rolling-volume correctness from persisted transaction history
 
-## 📜 **License**
-This project is **open-source** under the **MIT License**.
+Run the full test suite with:
 
+```sh
+make test
+```
 
-## 🏆 **Credits & Authors**
-👨‍💻 **Developed By:** Mozeel Vanwani  
-🎓 **IIT Kharagpur | CSE**  
+## Error Handling
 
+- Input validation for menu choices and transaction amounts
+- Password validation for printable ASCII characters excluding whitespace/control
+- Insufficient balance checks for withdrawal
+- File I/O diagnostics through stderr and perror for open/write/read failures
+- Graceful handling of malformed CSV rows with warnings
 
+## Optional CSV to JSON Utility
+
+If you want JSON output for external tooling, use the helper script:
+
+```sh
+python scripts/csv_to_json.py data/accounts.csv data/accounts.json
+```
+
+This conversion is optional and does not affect the application's CSV-only runtime persistence.
+
+## Contribution Guidelines
+
+- Fork the repository.
+- Make changes in a separate branch.
+- Submit a pull request with a clear description of your updates.
 
 

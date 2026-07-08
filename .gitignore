@@ -1,25 +1,46 @@
-# Ignore compiled binary files
-bank
+# Prerequisites
+*.d
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Linker files
+*.ilk
+
+# Debugger Files
+*.pdb
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
 *.exe
 *.out
-*.o
+*.app
 
-# Ignore temporary files
-*.log
-*.tmp
-*.swp
-*.swo
-.DS_Store
+# debug information files
+*.dwo
 
-# Ignore editor-specific files
 .vscode/
-.idea/
-*.code-workspace
-
-# Ignore dependency files
-*.d
-*.dep
-
-# Ignore JSON & CSV data files
-data/accounts.json
-data/accounts.csv
+data/
+test_tmp/
+plan.md

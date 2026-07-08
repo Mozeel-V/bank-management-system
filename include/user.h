@@ -7,49 +7,82 @@
 #include <unordered_map>// For unordered map
 #include <ctime>        // For date-based account numbers
 #include <vector>       // For storing multiple user objects
-#include "json.hpp"     // JSON library for serialization
+#include <cstddef>      // For size_t
+#include <cstdint>      // For fixed width integer types
+#include <memory>       // For unique_ptr
 
-using json = nlohmann::json;    // Alias for easier usage
+// Forward declaration
+class AccountBehavior;
 
 // Enum for account types
 typedef enum Type_ { SAVINGS = 0, CURRENT = 1 } Type;
 extern const std::unordered_map<Type, std::string> accountTypeMap;  // Maps Type to string for scalability
 
+struct TransactionRecord {
+    int64_t epoch_seconds;
+    double amount;
+};
+
+struct UserRecord {
+    std::string account_number;
+    std::string user_name;
+    std::string password_hash;
+    double account_balance = 0.0;
+    Type account_type = SAVINGS;
+    int64_t last_account_type_change_epoch_seconds = -1;
+    std::vector<TransactionRecord> recent_transactions;
+};
+
 class User {
 private:
     std::string account_number;
     std::string user_name;
+    std::string password_hash;
     double account_balance;
     Type account_type;
+    int64_t last_account_type_change_epoch_seconds;
+    std::vector<TransactionRecord> recent_transactions;
+    std::unique_ptr<AccountBehavior> behavior;
 
     static int counter;
+    static int64_t time_override_epoch_seconds;
     static std::string getCurrentDate();    // Static function to get formatted date
+    static int64_t getCurrentEpochSeconds();
 
 public:
     User();                     // Constructor
     ~User();                    // Destructor
+    User(const User& other);       // Copy constructor (clones behavior)
+    User& operator=(const User& other);  // Copy assignment (clones behavior)
+    User(User&& other) noexcept;  // Move constructor
+    User& operator=(User&& other) noexcept;  // Move assignment operator
 
     void createAccount();        // Creates a new account
     void displayAccount() const; // Displays account details
     void modifyAccount();        // Modifies account (name & type)
-    void deleteAccount();        // Deletes an account
     void deposit(double amount); // Deposits money
     bool withdraw(double amount);// Withdraws money
 
     // Getter for account_number
     std::string getAccountNumber() const; 
-
-    // JSON Serialization
-    json toJson() const;
-    static void saveToJson();
-    static std::vector<User> loadFromJson();
-
-    // CSV Export
-    static void exportToCSV(const std::vector<User>& users);
+    std::string getUserName() const;
+    std::string getPasswordHash() const;
+    Type getAccountType() const;
+    bool verifyPassword(const std::string& plainPassword) const;
+    void setPassword(const std::string& plainPassword);
+    static bool isPasswordPolicyValid(const std::string& plainPassword);
+    double getCurrent24hVolume() const;
+    double getRemaining24hVolume() const;
+    static void setTimeOverrideForTesting(int64_t epochSeconds);
+    static void clearTimeOverrideForTesting();
+    static User fromRecord(const UserRecord& record);
+    UserRecord toRecord() const;
+    static void syncAccountCounterFromRecords(const std::vector<UserRecord>& records);
 
     // Get-Set Methods for Testing
     void setUserName(const std::string& name);
     void setAccountType(Type type);
+    void setPasswordHash(const std::string& hashValue);
     void setBalance(double balance);
     double getBalance() const;
 };
